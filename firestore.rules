@@ -1,0 +1,99 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Phase 3: Primitive Global Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // 2. Validation Blueprints for Entities
+    function isValidUserProfile(data, uid) {
+      return data.userId == uid
+        && data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 100
+        && (data.university == null || (data.university is string && data.university.size() <= 150))
+        && (data.course == null || (data.course is string && data.course.size() <= 150))
+        && (data.yearOfStudy == null || (data.yearOfStudy is string && data.yearOfStudy.size() <= 50))
+        && (data.createdAt == request.time || data.createdAt is timestamp || data.createdAt is string);
+    }
+
+    function isValidMoodRecord(data, uid) {
+      return data.userId == uid
+        && data.score is int && data.score >= 1 && data.score <= 5
+        && (data.notes == null || (data.notes is string && data.notes.size() <= 500))
+        && (data.tags == null || (data.tags is list && data.tags.size() <= 10))
+        && (data.createdAt == request.time || data.createdAt is timestamp || data.createdAt is string);
+    }
+
+    function isValidJournalEntry(data, uid) {
+      return data.userId == uid
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 5000
+        && (data.title == null || (data.title is string && data.title.size() <= 200))
+        && (data.moodRating == null || (data.moodRating is int && data.moodRating >= 1 && data.moodRating <= 5))
+        && (data.aiReflection == null || (data.aiReflection is string && data.aiReflection.size() <= 3000))
+        && (data.createdAt == request.time || data.createdAt is timestamp || data.createdAt is string);
+    }
+
+    function isValidChatMessage(data, uid) {
+      return data.userId == uid
+        && data.sender is string && (data.sender == 'user' || data.sender == 'serena')
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 10000
+        && (data.createdAt == request.time || data.createdAt is timestamp || data.createdAt is string);
+    }
+
+    // Firestore Path Matched Rules
+    
+    // UserProfile collection
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(userId) && isValidUserProfile(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(userId) && isValidUserProfile(incoming(), userId)
+                    && incoming().createdAt == existing().createdAt;
+      allow delete: if false; // Profiles cannot be deleted directly from client to keep records safe
+    }
+
+    // Moods subcollection
+    match /users/{userId}/moods/{moodId} {
+      allow list, get: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(userId) && isValidId(moodId) && isValidMoodRecord(incoming(), userId);
+      allow update, delete: if false; // Mood history is immutable once recorded
+    }
+
+    // Journals subcollection
+    match /users/{userId}/journals/{journalId} {
+      allow list, get: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(userId) && isValidId(journalId) && isValidJournalEntry(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(userId) && isValidId(journalId) && isValidJournalEntry(incoming(), userId)
+                    && incoming().createdAt == existing().createdAt;
+      allow delete: if isOwner(userId) && isValidId(userId) && isValidId(journalId);
+    }
+
+    // Chats subcollection (Chat dialogues)
+    match /users/{userId}/chats/{messageId} {
+      allow list, get: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(userId) && isValidId(messageId) && isValidChatMessage(incoming(), userId);
+      allow delete, update: if false; // Direct dialogue messages cannot be deleted or forged
+    }
+  }
+}

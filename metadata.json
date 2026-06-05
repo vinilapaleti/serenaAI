@@ -1,0 +1,10 @@
+{
+  "name": "Serena AI",
+  "description": "Digital Mental Health and Psychological Support System for Students in Higher Education, offering empathetic AI conversations, voice assistant guided logs, wellness resources, and secure mood journal diaries.",
+  "requestFramePermissions": [
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

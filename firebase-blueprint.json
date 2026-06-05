@@ -1,0 +1,79 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User profile with academic and personalization fields",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "The unique Firebase UID of the student" },
+        "studentName": { "type": "string", "description": "Preferred name of the student" },
+        "university": { "type": "string", "description": "Higher education institution name" },
+        "course": { "type": "string", "description": "Course or major, e.g., Computer Science" },
+        "yearOfStudy": { "type": "string", "description": "Current year of study, e.g., Freshman, 2nd Year, Senior" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Timestamp of profile creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Timestamp of profile update" }
+      },
+      "required": ["userId", "studentName", "createdAt"]
+    },
+    "MoodRecord": {
+      "title": "MoodRecord",
+      "description": "Daily mood rating tracking points and triggers",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Record UID" },
+        "userId": { "type": "string", "description": "Owner student UID" },
+        "score": { "type": "integer", "description": "Mood rating from 1 (Very Low) to 5 (Excellent)" },
+        "notes": { "type": "string", "description": "Optional notes or triggers mentioned by student" },
+        "tags": { "type": "array", "description": "Optional stress tags of what they are experiencing" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp of creation" }
+      },
+      "required": ["id", "userId", "score", "createdAt"]
+    },
+    "JournalEntry": {
+      "title": "JournalEntry",
+      "description": "Empathetic secure journaling entries logged by the student",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Diary entry UID" },
+        "userId": { "type": "string", "description": "Student UID" },
+        "title": { "type": "string", "description": "Optional title for their journal log" },
+        "content": { "type": "string", "description": "Full text diary entry" },
+        "moodRating": { "type": "integer", "description": "Associated mood rating score" },
+        "aiReflection": { "type": "string", "description": "AI generated supportive reflection/sentiment tip" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp of log creation" }
+      },
+      "required": ["id", "userId", "content", "createdAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Empathetic dialogue message in chat history",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Message UID" },
+        "userId": { "type": "string", "description": "Student UID" },
+        "sender": { "type": "string", "enum": ["user", "serena"], "description": "Sender identity" },
+        "text": { "type": "string", "description": "Message text contents" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["id", "userId", "sender", "text", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "Stores customization details for university students"
+    },
+    "/users/{userId}/moods/{moodId}": {
+      "schema": "MoodRecord",
+      "description": "Chronological mood logs for stress diagnostics"
+    },
+    "/users/{userId}/journals/{journalId}": {
+      "schema": "JournalEntry",
+      "description": "Private student diary records"
+    },
+    "/users/{userId}/chats/{messageId}": {
+      "schema": "ChatMessage",
+      "description": "Student message logs for chatbot context keeping"
+    }
+  }
+}
